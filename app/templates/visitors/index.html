@@ -176,13 +176,14 @@ header_title %}Visitor Logs{% endblock %} {% block content %}
 <script>
   // Show only the identity fields that apply to the chosen category, and
   // disable hidden inputs so they are not submitted.
-  //   UNISA Student: student no. + ID + cellphone
+  //   UNISA Student: student no. + ID + cellphone (optional)
   //   Educator:      SACE no. + cellphone
   //   Learner:       ID + cellphone (optional)
   //   Other:         ID + cellphone
   function toggleVisitorContactFields(categoryEl, f) {
     if (!categoryEl) return;
     const cat = categoryEl.value;
+    const cellOptional = cat === "UNISA Student" || cat === "Learner";
     const setField = (wrap, input, show, required) => {
       if (!wrap || !input) return;
       wrap.style.display = show ? "" : "none";
@@ -193,9 +194,9 @@ header_title %}Visitor Logs{% endblock %} {% block content %}
     setField(f.studentField, f.studentInput, cat === "UNISA Student", true);
     setField(f.saceField, f.saceInput, cat === "Educator", true);
     setField(f.idField, f.idInput, cat !== "Educator", true);
-    setField(f.cellField, f.cellInput, true, cat !== "Learner");
+    setField(f.cellField, f.cellInput, true, !cellOptional);
     const optionalTag = f.cellField?.querySelector(".cell-optional");
-    if (optionalTag) optionalTag.style.display = cat === "Learner" ? "" : "none";
+    if (optionalTag) optionalTag.style.display = cellOptional ? "" : "none";
   }
 
   function initVisitorLogs() {

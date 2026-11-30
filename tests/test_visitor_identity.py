@@ -188,11 +188,10 @@ def test_unisa_still_requires_student_number(app_env):
 
 
 @pytest.mark.parametrize("category,extra", [
-    ("UNISA Student", {"student_number": "12345678"}),
     ("Educator", {"sace_number": "12345678", "id_number": ""}),
     ("Other", {}),
 ])
-def test_cellphone_required_except_learner(app_env, category, extra):
+def test_cellphone_required_for_educator_and_other(app_env, category, extra):
     _, client, ids, _ = app_env
     resp = _post_json(client, _payload(ids["lab_id"], category=category, cellphone_number="", **extra))
     assert resp.status_code == 400
@@ -203,12 +202,17 @@ def test_cellphone_required_except_learner(app_env, category, extra):
     assert "valid SA cellphone" in resp.get_json()["message"]
 
 
-def test_learner_cellphone_optional_but_validated(app_env):
+@pytest.mark.parametrize("category,extra", [
+    ("Learner", {}),
+    ("UNISA Student", {"student_number": "12345678"}),
+])
+def test_cellphone_optional_but_validated(app_env, category, extra):
     _, client, ids, _ = app_env
-    resp = _post_json(client, _payload(ids["lab_id"], category="Learner", cellphone_number=""))
+    resp = _post_json(client, _payload(ids["lab_id"], category=category, cellphone_number="", **extra))
     assert resp.status_code == 200
-    resp = _post_json(client, _payload(ids["lab_id"], category="Learner", cellphone_number="0123"))
+    resp = _post_json(client, _payload(ids["lab_id"], category=category, cellphone_number="0123", **extra))
     assert resp.status_code == 400
+    assert "valid SA cellphone" in resp.get_json()["message"]
 
 
 def test_cellphone_spaces_are_stripped(app_env):
