@@ -216,23 +216,10 @@ def test_unisa_still_requires_student_number(app_env):
 
 
 @pytest.mark.parametrize("category,extra", [
-    ("Educator", {"sace_number": "12345678", "id_number": ""}),
-    ("Other", {}),
-])
-def test_cellphone_required_for_educator_and_other(app_env, category, extra):
-    _, client, ids, _ = app_env
-    resp = _post_json(client, _payload(ids["lab_id"], category=category, cellphone_number="", **extra))
-    assert resp.status_code == 400
-    assert "Cellphone number is required" in resp.get_json()["message"]
-
-    resp = _post_json(client, _payload(ids["lab_id"], category=category, cellphone_number="12345", **extra))
-    assert resp.status_code == 400
-    assert "valid SA cellphone" in resp.get_json()["message"]
-
-
-@pytest.mark.parametrize("category,extra", [
     ("Learner", {}),
     ("UNISA Student", {"student_number": "12345678"}),
+    ("Educator", {"sace_number": "12345678", "id_number": ""}),
+    ("Other", {}),
 ])
 def test_cellphone_optional_but_validated(app_env, category, extra):
     _, client, ids, _ = app_env

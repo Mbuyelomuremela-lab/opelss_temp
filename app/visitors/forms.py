@@ -9,8 +9,7 @@ from app.utils import sast_today
 
 SA_MOBILE_RE = re.compile(r"^(?:0|\+27)[6-8]\d{8}$")
 
-# Categories where a cellphone number may be left blank (still validated if given).
-CELLPHONE_OPTIONAL_CATEGORIES = {"UNISA Student", "Learner"}
+# A cellphone number is optional for every category (still validated if given).
 
 
 def normalize_cellphone(value):
@@ -122,14 +121,10 @@ class VisitorForm(FlaskForm):
                     ok = False
 
         cell = self.cellphone_number.data
-        if cell:
-            if not is_valid_sa_mobile(cell):
-                self.cellphone_number.errors.append(
-                    "Enter a valid SA cellphone number, e.g. 0821234567 or +27821234567."
-                )
-                ok = False
-        elif category not in CELLPHONE_OPTIONAL_CATEGORIES:
-            self.cellphone_number.errors.append("Cellphone number is required.")
+        if cell and not is_valid_sa_mobile(cell):
+            self.cellphone_number.errors.append(
+                "Enter a valid SA cellphone number, e.g. 0821234567 or +27821234567."
+            )
             ok = False
 
         return ok
