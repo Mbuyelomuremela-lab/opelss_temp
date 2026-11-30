@@ -7,6 +7,9 @@ load_dotenv(BASE_DIR / ".env")
 
 class Config:
     SECRET_KEY = os.environ.get("SECRET_KEY", "change-this-secret-key")
+    # Encrypts visitor ID numbers; must match the self-service portal backend's
+    # VISITOR_ID_KEY. Optional: falls back to SECRET_KEY when unset.
+    VISITOR_ID_KEY = os.environ.get("VISITOR_ID_KEY")
 
     _db_url = os.environ.get("DATABASE_URL", f"sqlite:///{BASE_DIR / 'instance' / 'app.db'}")
     # SQLAlchemy 2.x requires "postgresql://" but Azure supplies "postgres://"
