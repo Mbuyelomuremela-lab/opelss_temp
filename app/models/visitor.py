@@ -1,19 +1,29 @@
 import base64
 import hashlib
 
-from cryptography.fernet import Fernet, InvalidToken
+from cryptography.fernet import Fernet, InvalidToken, MultiFernet
 from flask import current_app
 
 from app.extensions import db
 from app.utils import sast_today
 
 
-def _id_cipher() -> Fernet:
-    # The encryption key is derived from SECRET_KEY. If SECRET_KEY changes,
-    # ID numbers stored under the old value can no longer be decrypted.
-    secret = current_app.config["SECRET_KEY"].encode("utf-8")
-    key = hashlib.sha256(b"opelss-visitor-id-number:" + secret).digest()
+def _fernet_for(secret: str) -> Fernet:
+    key = hashlib.sha256(b"opelss-visitor-id-number:" + secret.encode("utf-8")).digest()
     return Fernet(base64.urlsafe_b64encode(key))
+
+
+def _id_cipher() -> MultiFernet:
+    """Cipher for visitor ID numbers.
+
+    New values are encrypted with VISITOR_ID_KEY when it is set (shared with the
+    self-service portal backend), otherwise with SECRET_KEY. Decryption accepts
+    either, so ID numbers stored under SECRET_KEY stay readable. If both keys
+    are lost or changed, stored ID numbers can no longer be decrypted.
+    """
+    secrets = [current_app.config.get("VISITOR_ID_KEY"), current_app.config["SECRET_KEY"]]
+    unique = [s for i, s in enumerate(secrets) if s and s not in secrets[:i]]
+    return MultiFernet([_fernet_for(s) for s in unique])
 
 
 class Visitor(db.Model):

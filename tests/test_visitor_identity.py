@@ -147,6 +147,34 @@ def test_id_categories_create_and_encrypt(app_env, category, extra):
     assert VALID_ID not in raw
 
 
+def test_visitor_id_key_encrypts_and_old_secret_key_values_stay_readable(app_env):
+    app, _, ids, _ = app_env
+    from app.models.visitor import Visitor, _fernet_for
+
+    with app.app_context():
+        # A value stored before VISITOR_ID_KEY existed (encrypted with SECRET_KEY).
+        old = Visitor(visitor_name="Old", category="Other", purpose="p", lab_id=ids["lab_id"])
+        old.id_number_encrypted = _fernet_for("test-secret-key").encrypt(VALID_ID.encode()).decode()
+
+        app.config["VISITOR_ID_KEY"] = "shared-portal-key"
+        new = Visitor(visitor_name="New", category="Other", purpose="p", lab_id=ids["lab_id"])
+        new.id_number = VALID_ID
+
+        # New values use VISITOR_ID_KEY, so the portal backend can produce them too...
+        assert _fernet_for("shared-portal-key").decrypt(new.id_number_encrypted.encode()).decode() == VALID_ID
+        # ...and both old and new values are readable.
+        assert new.id_number == VALID_ID
+        assert old.id_number == VALID_ID
+
+        # A token from the portal backend (Node), made with the same derivation.
+        portal_token = _fernet_for("shared-portal-key").encrypt(b"9001015009086").decode()
+        assert Visitor(id_number_encrypted=portal_token).id_number == "9001015009086"
+
+        # Unknown key -> unreadable, not a crash.
+        foreign = _fernet_for("some-other-key").encrypt(VALID_ID.encode()).decode()
+        assert Visitor(id_number_encrypted=foreign).id_number is None
+
+
 def test_educator_requires_sace_not_id(app_env):
     app, client, ids, _ = app_env
     resp = _post_json(client, _payload(ids["lab_id"], category="Educator", id_number="", sace_number=""))
