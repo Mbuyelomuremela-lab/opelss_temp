@@ -2,6 +2,7 @@ import os
 from pathlib import Path
 from flask import Flask
 from flask_login import current_user
+from datetime import timedelta
 from config import Config
 from app.extensions import db, migrate, login_manager, csrf
 
@@ -12,6 +13,7 @@ from app import models  # noqa: F401
 def create_app():
     app = Flask(__name__, template_folder="templates", static_folder="static")
     app.config.from_object(Config)
+    app.config["PERMANENT_SESSION_LIFETIME"] = timedelta(minutes=15)
     is_vercel = os.environ.get("VERCEL") == "1"
 
     if not is_vercel:

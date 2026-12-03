@@ -1,4 +1,4 @@
-from flask import render_template, request, redirect, url_for, flash
+from flask import render_template, request, redirect, url_for, flash, session
 from flask_login import login_user, logout_user, login_required, current_user
 from app.auth import auth_bp
 from .forms import LoginForm, PasswordResetForm
@@ -39,7 +39,8 @@ def login():
         if error:
             flash(error, "danger")
         else:
-            login_user(user)
+            session.permanent = True 
+            login_user(user, remember=False)
             flash("Welcome back, {}.".format(user.full_name), "success")
             next_page = request.args.get("next") or url_for("dashboard.home")
             return redirect(next_page)
